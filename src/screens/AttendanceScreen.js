@@ -1,0 +1,404 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+  Platform,
+} from "react-native";
+import { Picker } from "@react-native-picker/picker";
+import { API_ENDPOINTS } from "../config/api";
+import { useAuth } from "../context/AuthContext";
+import { requestJson, withAuth } from "../services/apiClient";
+import { colors } from "../styles/theme";
+import { clasesDisponibles, cursosPorTipo, tiposEstudio } from "../utils/options";
+
+function PickerField({ label, value, onChange, options, placeholder = "Selecciona una opción" }) {
+  return (
+    <View style={{ marginBottom: 8 }}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.pickerWrap}>
+        <Picker
+          selectedValue={value}
+          onValueChange={onChange}
+          dropdownIconColor={colors.primaryDark}
+          style={styles.picker}
+          itemStyle={styles.pickerItem}
+        >
+          <Picker.Item label={placeholder} value="" />
+          {options.map((o) => (
+            <Picker.Item key={o.value} label={o.label} value={o.value} />
+          ))}
+        </Picker>
+      </View>
+    </View>
+  );
+}
+
+export default function AttendanceScreen() {
+  const { session } = useAuth();
+  const rol = session?.rol;
+  const headers = useMemo(() => withAuth(session.token), [session.token]);
+
+  const [loading, setLoading] = useState(true);
+  const [clases, setClases] = useState([]);
+  const [profesores, setProfesores] = useState([]);
+  const [alumnos, setAlumnos] = useState([]);
+  const [misAsistencias, setMisAsistencias] = useState([]);
+  const [asistenciasPendientes, setAsistenciasPendientes] = useState({});
+  const [comentarios, setComentarios] = useState({});
+
+  const [filtros, setFiltros] = useState({
+    id_profesor: "",
+    tipo: "",
+    curso: "",
+    clase: "",
+  });
+  const [fechaSeleccionada, setFechaSeleccionada] = useState(new Date().toISOString().slice(0, 10));
+
+  useEffect(() => {
+    const run = async () => {
+      setLoading(true);
+      try {
+        if (rol === "profesor") {
+          const data = await requestJson(`${API_ENDPOINTS.asistencia}?clases`, { headers });
+          setClases(data.clases || []);
+        } else if (rol === "alumno") {
+          const data = await requestJson(API_ENDPOINTS.asistencia, { headers });
+          setMisAsistencias(data.asistencias || []);
+        } else if (rol === "admin") {
+          const data = await requestJson(`${API_ENDPOINTS.asistencia}?profesores`, { headers });
+          setProfesores(data.profesores || []);
+        }
+      } catch (error) {
+        Alert.alert("Error", error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+    run();
+  }, [rol]);
+
+  const cursosProfesor = useMemo(() => {
+    const tipo = filtros.tipo;
+    if (!tipo) return [];
+    const cursosApi = [...new Set(clases.filter((c) => c.tipo_curso === tipo).map((c) => c.curso))];
+    return cursosApi.length ? cursosApi : cursosPorTipo[tipo] || [];
+  }, [clases, filtros.tipo]);
+
+  const clasesProfesor = useMemo(() => {
+    if (!filtros.tipo || !filtros.curso) return [];
+    const fromApi = clases
+      .filter((c) => c.tipo_curso === filtros.tipo && c.curso === filtros.curso)
+      .map((c) => c.clase);
+    return fromApi.length ? [...new Set(fromApi)] : clasesDisponibles;
+  }, [clases, filtros.tipo, filtros.curso]);
+
+  const cargarAlumnosProfesor = async () => {
+    if (!filtros.tipo || !filtros.curso || !filtros.clase) return;
+    try {
+      const params = new URLSearchParams({
+        tipo: filtros.tipo,
+        curso: filtros.curso,
+        clase: filtros.clase,
+        fecha: fechaSeleccionada,
+      });
+      const data = await requestJson(`${API_ENDPOINTS.asistencia}?${params}`, { headers });
+      setAlumnos(data.alumnos || []);
+      const prev = {};
+      (data.alumnos || []).forEach((a) => {
+        if (a.estado_existente) prev[a.id] = a.estado_existente;
+      });
+      setAsistenciasPendientes(prev);
+    } catch (error) {
+      Alert.alert("Error", error.message);
+    }
+  };
+
+  const guardarAsistenciaProfesor = async () => {
+    const ids = Object.keys(asistenciasPendientes);
+    if (ids.length === 0) return Alert.alert("Validación", "Marca al menos una asistencia");
+    try {
+      await Promise.all(
+        ids.map((alumnoId) =>
+          requestJson(API_ENDPOINTS.asistencia, {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              alumno_id: Number(alumnoId),
+              fecha: fechaSeleccionada,
+              estado: asistenciasPendientes[alumnoId],
+            }),
+          })
+        )
+      );
+      Alert.alert("Éxito", "Asistencias guardadas");
+      setAsistenciasPendientes({});
+      cargarAlumnosProfesor();
+    } catch (error) {
+      Alert.alert("Error", error.message);
+    }
+  };
+
+  const justificarFalta = async (id) => {
+    const comentario = (comentarios[id] || "").trim();
+    if (comentario.length < 10) {
+      return Alert.alert("Validación", "La justificación debe tener mínimo 10 caracteres");
+    }
+    try {
+      await requestJson(API_ENDPOINTS.asistencia, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ id, comentario }),
+      });
+      Alert.alert("Éxito", "Justificación enviada");
+      const data = await requestJson(API_ENDPOINTS.asistencia, { headers });
+      setMisAsistencias(data.asistencias || []);
+    } catch (error) {
+      Alert.alert("Error", error.message);
+    }
+  };
+
+  const asignarClaseAdmin = async () => {
+    if (!filtros.id_profesor || !filtros.tipo || !filtros.curso || !filtros.clase) {
+      return Alert.alert("Validación", "Completa todos los campos");
+    }
+    try {
+      await requestJson(API_ENDPOINTS.asistencia, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id_profesor: filtros.id_profesor,
+          tipo_curso: filtros.tipo,
+          curso: filtros.curso,
+          clase: filtros.clase,
+        }),
+      });
+      Alert.alert("Éxito", "Clase asignada correctamente");
+      setFiltros({ id_profesor: "", tipo: "", curso: "", clase: "" });
+    } catch (error) {
+      Alert.alert("Error", error.message);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (rol === "profesor") {
+    return (
+      <ScrollView style={styles.page}>
+        <Text style={styles.title}>Registro de Asistencia</Text>
+        <View style={styles.box}>
+          <Text style={styles.label}>Fecha (YYYY-MM-DD)</Text>
+          <TextInput
+            style={styles.input}
+            value={fechaSeleccionada}
+            onChangeText={setFechaSeleccionada}
+            placeholder="2026-04-19"
+          />
+
+          <PickerField
+            label="Tipo de estudio"
+            value={filtros.tipo}
+            onChange={(tipo) => setFiltros((p) => ({ ...p, tipo, curso: "", clase: "" }))}
+            options={tiposEstudio.map((t) => ({ label: t, value: t }))}
+            placeholder="Tipo de estudio"
+          />
+          <PickerField
+            label="Curso"
+            value={filtros.curso}
+            onChange={(curso) => setFiltros((p) => ({ ...p, curso, clase: "" }))}
+            options={cursosProfesor.map((c) => ({ label: c, value: c }))}
+            placeholder="Curso"
+          />
+          <PickerField
+            label="Clase"
+            value={filtros.clase}
+            onChange={(clase) => setFiltros((p) => ({ ...p, clase }))}
+            options={clasesProfesor.map((c) => ({ label: c, value: c }))}
+            placeholder="Clase"
+          />
+
+          <TouchableOpacity style={styles.button} onPress={cargarAlumnosProfesor}>
+            <Text style={styles.buttonText}>Cargar alumnos</Text>
+          </TouchableOpacity>
+        </View>
+
+        {alumnos.map((alumno) => (
+          <View key={alumno.id} style={styles.item}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name}>
+                {alumno.nombre} {alumno.apellidos}
+              </Text>
+              <Text style={styles.meta}>{alumno.dni}</Text>
+            </View>
+            <View style={styles.statesRow}>
+              {["Presente", "Ausente", "Justificada"].map((estado) => (
+                <TouchableOpacity
+                  key={estado}
+                  onPress={() => setAsistenciasPendientes((p) => ({ ...p, [alumno.id]: estado }))}
+                  style={[styles.stateButton, asistenciasPendientes[alumno.id] === estado && styles.stateActive]}
+                >
+                  <Text style={styles.stateText}>{estado[0]}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        ))}
+
+        {alumnos.length > 0 && (
+          <TouchableOpacity style={styles.button} onPress={guardarAsistenciaProfesor}>
+            <Text style={styles.buttonText}>Guardar asistencias</Text>
+          </TouchableOpacity>
+        )}
+      </ScrollView>
+    );
+  }
+
+  if (rol === "alumno") {
+    const faltas = misAsistencias.filter((a) => a.estado !== "Presente");
+    return (
+      <ScrollView style={styles.page}>
+        <Text style={styles.title}>Mis Faltas de Asistencia</Text>
+        {faltas.length === 0 ? <Text style={styles.empty}>No tienes faltas.</Text> : null}
+        {faltas.map((asistencia) => (
+          <View key={`${asistencia.id}-${asistencia.fecha}`} style={styles.box}>
+            <Text style={styles.name}>
+              {new Date(asistencia.fecha).toLocaleDateString("es-ES")} - {asistencia.estado}
+            </Text>
+            {asistencia.comentario ? (
+              <Text style={styles.meta}>Justificación: {asistencia.comentario}</Text>
+            ) : (
+              <>
+                <TextInput
+                  style={[styles.input, { marginTop: 8 }]}
+                  placeholder="Escribe tu justificación"
+                  multiline
+                  value={comentarios[asistencia.id] || ""}
+                  onChangeText={(txt) => setComentarios((p) => ({ ...p, [asistencia.id]: txt }))}
+                />
+                <TouchableOpacity style={styles.button} onPress={() => justificarFalta(asistencia.id)}>
+                  <Text style={styles.buttonText}>Enviar justificación</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        ))}
+      </ScrollView>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.page}>
+      <Text style={styles.title}>Asignar Clase a Profesor</Text>
+      <View style={styles.box}>
+        <PickerField
+          label="Profesor"
+          value={filtros.id_profesor}
+          onChange={(id_profesor) => setFiltros((p) => ({ ...p, id_profesor }))}
+          options={profesores.map((p) => ({ label: `${p.nombre} ${p.apellidos}`, value: String(p.id) }))}
+          placeholder="Selecciona un profesor"
+        />
+        <PickerField
+          label="Tipo de estudio"
+          value={filtros.tipo}
+          onChange={(tipo) => setFiltros((p) => ({ ...p, tipo, curso: "", clase: "" }))}
+          options={tiposEstudio.map((t) => ({ label: t, value: t }))}
+          placeholder="Tipo de estudio"
+        />
+        <PickerField
+          label="Curso"
+          value={filtros.curso}
+          onChange={(curso) => setFiltros((p) => ({ ...p, curso, clase: "" }))}
+          options={(cursosPorTipo[filtros.tipo] || []).map((c) => ({ label: c, value: c }))}
+          placeholder="Curso"
+        />
+        <PickerField
+          label="Clase"
+          value={filtros.clase}
+          onChange={(clase) => setFiltros((p) => ({ ...p, clase }))}
+          options={clasesDisponibles.map((c) => ({ label: c, value: c }))}
+          placeholder="Clase"
+        />
+        <TouchableOpacity style={styles.button} onPress={asignarClaseAdmin}>
+          <Text style={styles.buttonText}>Confirmar asignación</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.background, padding: 14 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  title: { color: colors.text, fontSize: 23, fontWeight: "800", marginBottom: 10 },
+  box: { backgroundColor: colors.card, borderRadius: 14, padding: 12, marginBottom: 10 },
+  item: {
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    backgroundColor: "#fff",
+  },
+  pickerWrap: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    overflow: "hidden",
+    backgroundColor: "#fff",
+    minHeight: 50,
+    justifyContent: "center",
+  },
+  picker: {
+    height: Platform.OS === "android" ? 50 : 200,
+    marginTop: Platform.OS === "android" ? 0 : 0,
+  },
+  pickerItem: {
+    fontSize: 15,
+    color: colors.text,
+  },
+  label: { fontWeight: "600", color: colors.text, marginBottom: 5, marginTop: 2 },
+  name: { fontSize: 16, fontWeight: "700", color: colors.text },
+  meta: { color: colors.muted, fontSize: 12, marginTop: 3 },
+  button: {
+    marginTop: 10,
+    backgroundColor: colors.primary,
+    paddingVertical: 11,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  buttonText: { color: "#fff", fontWeight: "700" },
+  statesRow: { flexDirection: "row", gap: 6 },
+  stateButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#fff",
+  },
+  stateActive: { backgroundColor: "#DBEAFE", borderColor: colors.primary },
+  stateText: { fontWeight: "700", color: colors.primaryDark, fontSize: 11 },
+  empty: { color: colors.muted, textAlign: "center", marginTop: 14 },
+});
