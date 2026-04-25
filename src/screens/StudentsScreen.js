@@ -500,10 +500,30 @@ export default function StudentsScreen() {
             value={String(perfil.telefono || "")}
             onChangeText={(telefono) => setPerfil((p) => ({ ...p, telefono }))}
           />
-          <Text style={styles.meta}>DNI: {perfil.dni}</Text>
-          <Text style={styles.meta}>
-            Curso: {perfil.tipo} {perfil.curso} - Clase {perfil.clase}
-          </Text>
+          <TextInput
+            style={[styles.input, styles.inputReadonly]}
+            value={perfil.dni || ""}
+            editable={false}
+            selectTextOnFocus={false}
+          />
+          <TextInput
+            style={[styles.input, styles.inputReadonly]}
+            value={perfil.tipo || ""}
+            editable={false}
+            selectTextOnFocus={false}
+          />
+          <TextInput
+            style={[styles.input, styles.inputReadonly]}
+            value={perfil.curso || ""}
+            editable={false}
+            selectTextOnFocus={false}
+          />
+          <TextInput
+            style={[styles.input, styles.inputReadonly]}
+            value={perfil.clase || ""}
+            editable={false}
+            selectTextOnFocus={false}
+          />
           <TextInput
             style={styles.input}
             placeholder="Nueva contraseña (opcional)"
@@ -565,6 +585,11 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     backgroundColor: "#fff",
     marginBottom: 8,
+  },
+  inputReadonly: {
+    backgroundColor: "#F3F4F6",
+    borderColor: "#D1D5DB",
+    color: "#6B7280",
   },
   pickerWrap: {
     borderWidth: 1,

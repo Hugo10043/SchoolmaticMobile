@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { API_ENDPOINTS } from "../config/api";
-import { requestJson } from "../services/apiClient";
+import { requestJson, setUnauthorizedHandler } from "../services/apiClient";
 import { clearSession, loadSession, saveSession } from "../services/storage";
 
 const AuthContext = createContext(null);
@@ -23,7 +23,7 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = async ({ usuario, password }) => {
+  const login = useCallback(async ({ usuario, password }) => {
     const data = await requestJson(API_ENDPOINTS.auth, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -38,12 +38,23 @@ export function AuthProvider({ children }) {
     await saveSession(nextSession);
     setSession(nextSession);
     return nextSession;
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     await clearSession();
     setSession(null);
-  };
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(async () => {
+      await clearSession();
+      setSession(null);
+    });
+
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -53,7 +64,7 @@ export function AuthProvider({ children }) {
       login,
       logout,
     }),
-    [isLoading, session]
+    [isLoading, session, login, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

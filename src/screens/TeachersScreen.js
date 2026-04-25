@@ -387,8 +387,18 @@ export default function TeachersScreen() {
             value={perfil.apellidos}
             onChangeText={(apellidos) => setPerfil((p) => ({ ...p, apellidos }))}
           />
-          <TextInput style={styles.input} value={perfil.materia} editable={false} />
-          <Text style={styles.meta}>DNI: {perfil.dni}</Text>
+          <TextInput
+            style={[styles.input, styles.inputReadonly]}
+            value={perfil.materia}
+            editable={false}
+            selectTextOnFocus={false}
+          />
+          <TextInput
+            style={[styles.input, styles.inputReadonly]}
+            value={perfil.dni || ""}
+            editable={false}
+            selectTextOnFocus={false}
+          />
           <TextInput
             style={styles.input}
             placeholder="Nueva contraseña (opcional)"
@@ -450,6 +460,11 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     backgroundColor: "#fff",
     marginBottom: 8,
+  },
+  inputReadonly: {
+    backgroundColor: "#F3F4F6",
+    borderColor: "#D1D5DB",
+    color: "#6B7280",
   },
   label: { fontWeight: "700", color: colors.text, marginBottom: 4 },
   name: { fontSize: 16, fontWeight: "700", color: colors.text },

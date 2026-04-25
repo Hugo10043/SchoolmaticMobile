@@ -60,6 +60,8 @@ export default function AttendanceScreen() {
   });
   const [fechaSeleccionada, setFechaSeleccionada] = useState(new Date().toISOString().slice(0, 10));
 
+  const getAlumnoId = (alumno) => String(alumno?.id ?? alumno?.id_alumno ?? alumno?.alumno_id ?? "");
+
   useEffect(() => {
     const run = async () => {
       setLoading(true);
@@ -108,10 +110,11 @@ export default function AttendanceScreen() {
         fecha: fechaSeleccionada,
       });
       const data = await requestJson(`${API_ENDPOINTS.asistencia}?${params}`, { headers });
-      setAlumnos(data.alumnos || []);
+      const normalized = (data.alumnos || []).map((a) => ({ ...a, _alumnoId: getAlumnoId(a) }));
+      setAlumnos(normalized);
       const prev = {};
-      (data.alumnos || []).forEach((a) => {
-        if (a.estado_existente) prev[a.id] = a.estado_existente;
+      normalized.forEach((a) => {
+        if (a.estado_existente && a._alumnoId) prev[a._alumnoId] = a.estado_existente;
       });
       setAsistenciasPendientes(prev);
     } catch (error) {
@@ -123,19 +126,21 @@ export default function AttendanceScreen() {
     const ids = Object.keys(asistenciasPendientes);
     if (ids.length === 0) return Alert.alert("Validación", "Marca al menos una asistencia");
     try {
-      await Promise.all(
-        ids.map((alumnoId) =>
-          requestJson(API_ENDPOINTS.asistencia, {
-            method: "POST",
-            headers: { ...headers, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              alumno_id: Number(alumnoId),
-              fecha: fechaSeleccionada,
-              estado: asistenciasPendientes[alumnoId],
-            }),
-          })
-        )
-      );
+      for (const alumnoId of ids) {
+        const numericId = Number(alumnoId);
+        const safeId = Number.isFinite(numericId) ? numericId : alumnoId;
+        await requestJson(API_ENDPOINTS.asistencia, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: safeId,
+            id_alumno: safeId,
+            alumno_id: safeId,
+            fecha: fechaSeleccionada,
+            estado: asistenciasPendientes[alumnoId],
+          }),
+        });
+      }
       Alert.alert("Éxito", "Asistencias guardadas");
       setAsistenciasPendientes({});
       cargarAlumnosProfesor();
@@ -233,8 +238,8 @@ export default function AttendanceScreen() {
           </TouchableOpacity>
         </View>
 
-        {alumnos.map((alumno) => (
-          <View key={alumno.id} style={styles.item}>
+        {alumnos.map((alumno, index) => (
+          <View key={alumno._alumnoId || `${alumno.dni || "alumno"}-${index}`} style={styles.item}>
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>
                 {alumno.nombre} {alumno.apellidos}
@@ -245,8 +250,11 @@ export default function AttendanceScreen() {
               {["Presente", "Ausente", "Justificada"].map((estado) => (
                 <TouchableOpacity
                   key={estado}
-                  onPress={() => setAsistenciasPendientes((p) => ({ ...p, [alumno.id]: estado }))}
-                  style={[styles.stateButton, asistenciasPendientes[alumno.id] === estado && styles.stateActive]}
+                  onPress={() => setAsistenciasPendientes((p) => ({ ...p, [alumno._alumnoId]: estado }))}
+                  style={[
+                    styles.stateButton,
+                    asistenciasPendientes[alumno._alumnoId] === estado && styles.stateActive,
+                  ]}
                 >
                   <Text style={styles.stateText}>{estado[0]}</Text>
                 </TouchableOpacity>

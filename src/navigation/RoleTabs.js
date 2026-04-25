@@ -67,8 +67,26 @@ export default function RoleTabs() {
       })}
     >
       <Tab.Screen name="Inicio" component={DashboardScreen} />
-      {rol !== "profesor" && <Tab.Screen name="Alumnos" component={StudentsScreen} />}
-      {rol !== "alumno" && <Tab.Screen name="Profesores" component={TeachersScreen} />}
+      {rol !== "profesor" && (
+        <Tab.Screen
+          name="Alumnos"
+          component={StudentsScreen}
+          options={{
+            title: rol === "alumno" ? "Mi perfil" : "Alumnos",
+            tabBarLabel: rol === "alumno" ? "Mi perfil" : "Alumnos",
+          }}
+        />
+      )}
+      {rol !== "alumno" && (
+        <Tab.Screen
+          name="Profesores"
+          component={TeachersScreen}
+          options={{
+            title: rol === "profesor" ? "Mi perfil" : "Profesores",
+            tabBarLabel: rol === "profesor" ? "Mi perfil" : "Profesores",
+          }}
+        />
+      )}
       <Tab.Screen
         name="Asistencia"
         component={AttendanceScreen}

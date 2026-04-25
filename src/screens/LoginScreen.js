@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "../context/AuthContext";
 import { colors, gradients } from "../styles/theme";
@@ -22,6 +23,7 @@ export default function LoginScreen() {
   const [errores, setErrores] = useState({});
   const [loading, setLoading] = useState(false);
   const [serverError, setServerError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async () => {
     const nuevosErrores = validateLogin(credenciales);
@@ -63,13 +65,32 @@ export default function LoginScreen() {
           {!!errores.usuario && <Text style={styles.errorText}>{errores.usuario}</Text>}
 
           <Text style={styles.label}>Contraseña</Text>
-          <TextInput
-            style={[styles.input, errores.password && styles.inputError]}
-            placeholder="Tu contraseña"
-            value={credenciales.password}
-            onChangeText={(password) => setCredenciales((p) => ({ ...p, password }))}
-            secureTextEntry
-          />
+          <View style={[styles.passwordWrapper, errores.password && styles.inputError]}>
+            <TextInput
+              style={styles.passwordInput}
+              placeholder="Tu contraseña"
+              value={credenciales.password}
+              onChangeText={(password) => setCredenciales((p) => ({ ...p, password }))}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              autoComplete="off"
+              textContentType="none"
+            />
+            <TouchableOpacity
+              onPress={() => setShowPassword((prev) => !prev)}
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+              style={styles.eyeButton}
+            >
+              <Ionicons
+                name={showPassword ? "eye-off-outline" : "eye-outline"}
+                size={20}
+                color="#6B7280"
+              />
+            </TouchableOpacity>
+          </View>
           {!!errores.password && <Text style={styles.errorText}>{errores.password}</Text>}
           {!!serverError && <Text style={styles.errorText}>{serverError}</Text>}
 
@@ -152,6 +173,25 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     backgroundColor: "#fff",
     marginHorizontal: 20,
+  },
+  passwordWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    backgroundColor: "#fff",
+    marginHorizontal: 20,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingLeft: 12,
+    paddingRight: 4,
+    paddingVertical: 11,
+  },
+  eyeButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
   inputError: {
     borderColor: colors.danger,
