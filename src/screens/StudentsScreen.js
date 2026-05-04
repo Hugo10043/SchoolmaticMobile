@@ -8,7 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
+  TextInput as RNTextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -21,6 +21,10 @@ import { colors, gradients } from "../styles/theme";
 import { pickImageFromLibrary } from "../utils/imagePicker";
 import { clasesDisponibles, cursosPorTipo, tiposEstudio } from "../utils/options";
 import { validatePhone } from "../utils/validators";
+
+function TextInput(props) {
+  return <RNTextInput placeholderTextColor={colors.muted} {...props} />;
+}
 
 const UPLOADS_BASE = "https://hugobr.alumnosatlantida.es/backend/uploads";
 

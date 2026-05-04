@@ -7,7 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
+  TextInput as RNTextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -16,6 +16,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "../context/AuthContext";
 import { colors, gradients } from "../styles/theme";
 import { validateLogin } from "../utils/validators";
+
+function TextInput(props) {
+  return <RNTextInput placeholderTextColor={colors.muted} {...props} />;
+}
 
 export default function LoginScreen() {
   const { login } = useAuth();

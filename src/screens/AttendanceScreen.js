@@ -5,7 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
+  TextInput as RNTextInput,
   TouchableOpacity,
   View,
   Platform,
@@ -16,6 +16,10 @@ import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
 import { colors } from "../styles/theme";
 import { clasesDisponibles, cursosPorTipo, tiposEstudio } from "../utils/options";
+
+function TextInput(props) {
+  return <RNTextInput placeholderTextColor={colors.muted} {...props} />;
+}
 
 function PickerField({ label, value, onChange, options, placeholder = "Selecciona una opción" }) {
   return (

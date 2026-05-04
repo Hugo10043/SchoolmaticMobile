@@ -7,7 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
+  TextInput as RNTextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -17,6 +17,10 @@ import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
 import { colors, gradients } from "../styles/theme";
 import { pickImageFromLibrary } from "../utils/imagePicker";
+
+function TextInput(props) {
+  return <RNTextInput placeholderTextColor={colors.muted} {...props} />;
+}
 
 const UPLOADS_BASE = "https://hugobr.alumnosatlantida.es/backend/uploads";
 
