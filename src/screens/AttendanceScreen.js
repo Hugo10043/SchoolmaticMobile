@@ -67,23 +67,59 @@ export default function AttendanceScreen() {
     run();
   }, [headers, rol]);
 
+  const tiposProfesor = useMemo(
+    () =>
+      [...new Set(clases.map((c) => c.tipo_curso))]
+        .filter(Boolean)
+        .sort((a, b) => String(a).localeCompare(String(b), "es")),
+    [clases]
+  );
+
   const cursosProfesor = useMemo(() => {
     const tipo = filtros.tipo;
     if (!tipo) return [];
-    const cursosApi = [...new Set(clases.filter((c) => c.tipo_curso === tipo).map((c) => c.curso))].sort((a, b) =>
+    return [...new Set(clases.filter((c) => c.tipo_curso === tipo).map((c) => c.curso))].sort((a, b) =>
       String(a).localeCompare(String(b), "es")
     );
-    return cursosApi.length ? cursosApi : cursosPorTipo[tipo] || [];
   }, [clases, filtros.tipo]);
 
   const clasesProfesor = useMemo(() => {
     if (!filtros.tipo || !filtros.curso) return [];
-    const fromApi = clases
+    return [...new Set(
+      clases
       .filter((c) => c.tipo_curso === filtros.tipo && c.curso === filtros.curso)
       .map((c) => c.clase)
-      .sort((a, b) => String(a).localeCompare(String(b), "es"));
-    return fromApi.length ? [...new Set(fromApi)] : clasesDisponibles;
+    )].sort((a, b) => String(a).localeCompare(String(b), "es"));
   }, [clases, filtros.tipo, filtros.curso]);
+
+  useEffect(() => {
+    if (rol !== "profesor") return;
+
+    if (tiposProfesor.length === 1 && !filtros.tipo) {
+      setFiltros((prev) => ({ ...prev, tipo: tiposProfesor[0] }));
+    }
+  }, [filtros.tipo, rol, tiposProfesor]);
+
+  useEffect(() => {
+    if (rol !== "profesor" || !filtros.tipo) return;
+
+    if (cursosProfesor.length === 1 && !filtros.curso) {
+      setFiltros((prev) => ({ ...prev, curso: cursosProfesor[0] }));
+    }
+  }, [cursosProfesor, filtros.curso, filtros.tipo, rol]);
+
+  useEffect(() => {
+    if (rol !== "profesor" || !filtros.tipo || !filtros.curso) return;
+
+    if (clasesProfesor.length === 1 && !filtros.clase) {
+      setFiltros((prev) => ({ ...prev, clase: clasesProfesor[0] }));
+    }
+  }, [clasesProfesor, filtros.clase, filtros.curso, filtros.tipo, rol]);
+
+  useEffect(() => {
+    setAlumnos([]);
+    setAsistenciasPendientes({});
+  }, [filtros.tipo, filtros.curso, filtros.clase, fechaSeleccionada]);
 
   const cargarAlumnosProfesor = async () => {
     if (!filtros.tipo || !filtros.curso || !filtros.clase) return;
@@ -228,7 +264,7 @@ export default function AttendanceScreen() {
             label="Tipo de estudio"
             value={filtros.tipo}
             onChange={(tipo) => setFiltros((p) => ({ ...p, tipo, curso: "", clase: "" }))}
-            options={tiposEstudio.map((t) => ({ label: t, value: t }))}
+            options={tiposProfesor.map((t) => ({ label: t, value: t }))}
             placeholder="Tipo de estudio"
           />
           <SelectField
@@ -258,6 +294,12 @@ export default function AttendanceScreen() {
                 {alumno.nombre} {alumno.apellidos}
               </Text>
               <Text style={styles.meta}>{alumno.dni}</Text>
+              {alumno.estado_existente === "Justificada" && alumno.comentario ? (
+                <View style={styles.commentBox}>
+                  <Text style={styles.commentLabel}>Motivo</Text>
+                  <Text style={styles.commentText}>{alumno.comentario}</Text>
+                </View>
+              ) : null}
             </View>
             <View style={styles.statesRow}>
               {["Presente", "Ausente", "Justificada"].map((estado) => (
@@ -385,6 +427,27 @@ const styles = StyleSheet.create({
   label: { fontWeight: "600", color: colors.text, marginBottom: 5, marginTop: 2 },
   name: { fontSize: 16, fontWeight: "700", color: colors.text },
   meta: { color: colors.muted, fontSize: 12, marginTop: 3 },
+  commentBox: {
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: "#FEF3C7",
+    borderWidth: 1,
+    borderColor: "#FDE68A",
+  },
+  commentLabel: {
+    color: "#92400E",
+    fontSize: 11,
+    fontWeight: "800",
+    marginBottom: 3,
+    textTransform: "uppercase",
+  },
+  commentText: {
+    color: colors.text,
+    fontSize: 13,
+    lineHeight: 18,
+  },
   button: {
     marginTop: 10,
     backgroundColor: colors.primary,

@@ -20,6 +20,35 @@ function TextInput(props) {
   return <RNTextInput placeholderTextColor={colors.muted} {...props} />;
 }
 
+function normalizeGradeInput(value) {
+  const sanitized = String(value ?? "")
+    .replace(",", ".")
+    .replace(/[^0-9.]/g, "");
+
+  const firstDotIndex = sanitized.indexOf(".");
+  if (firstDotIndex === -1) {
+    return sanitized;
+  }
+
+  return (
+    sanitized.slice(0, firstDotIndex + 1) +
+    sanitized
+      .slice(firstDotIndex + 1)
+      .replace(/\./g, "")
+  );
+}
+
+function formatGradeOnBlur(value) {
+  const normalized = normalizeGradeInput(value);
+  if (!normalized || normalized === ".") return "";
+
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed)) return "";
+
+  const clamped = Math.min(10, Math.max(0, parsed));
+  return Number.isInteger(clamped) ? String(clamped) : clamped.toFixed(2).replace(/\.?0+$/, "");
+}
+
 export default function GradesScreen() {
   const { session } = useAuth();
   const showAlert = useAppAlert();
@@ -36,7 +65,7 @@ export default function GradesScreen() {
   });
   const [notas, setNotas] = useState({});
 
-  const headers = withAuth(session.token);
+  const headers = useMemo(() => withAuth(session.token), [session.token]);
 
   useEffect(() => {
     const run = async () => {
@@ -175,10 +204,15 @@ export default function GradesScreen() {
             keyboardType="decimal-pad"
             value={notas[a.id] || ""}
             placeholder="0-10"
-            onChangeText={(value) => {
-              const parsed = value === "" ? "" : Math.min(10, Math.max(0, Number(value)));
-              setNotas((prev) => ({ ...prev, [a.id]: parsed.toString() }));
-            }}
+            onChangeText={(value) =>
+              setNotas((prev) => ({ ...prev, [a.id]: normalizeGradeInput(value) }))
+            }
+            onBlur={() =>
+              setNotas((prev) => ({
+                ...prev,
+                [a.id]: formatGradeOnBlur(prev[a.id]),
+              }))
+            }
           />
         </View>
       ))}
