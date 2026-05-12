@@ -1,7 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Modal,
   ScrollView,
@@ -13,6 +12,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { API_ENDPOINTS } from "../config/api";
+import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
 import { colors, gradients } from "../styles/theme";
@@ -128,6 +128,7 @@ function FormModal({ visible, onClose, form, setForm, isEdit, onSubmit, saving, 
 
 export default function TeachersScreen() {
   const { session } = useAuth();
+  const showAlert = useAppAlert();
   const headers = useMemo(() => withAuth(session.token), [session.token]);
   const isAdmin = session?.rol === "admin";
 
@@ -156,7 +157,7 @@ export default function TeachersScreen() {
         setPerfil({ ...list[0], password: "", fotoFile: null, fotoPreview: "" });
       }
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     } finally {
       setLoading(false);
     }
@@ -195,7 +196,7 @@ export default function TeachersScreen() {
       if (!file) return;
       setForm((prev) => ({ ...prev, fotoPreview: file.uri, fotoFile: file }));
     } catch (error) {
-      Alert.alert("Foto", error.message);
+      showAlert("Foto", error.message);
     }
   };
 
@@ -205,7 +206,7 @@ export default function TeachersScreen() {
       if (!file) return;
       setPerfil((prev) => ({ ...prev, fotoPreview: file.uri, fotoFile: file }));
     } catch (error) {
-      Alert.alert("Foto", error.message);
+      showAlert("Foto", error.message);
     }
   };
 
@@ -224,7 +225,7 @@ export default function TeachersScreen() {
   const submitAdminForm = async () => {
     const err = validateAdminForm();
     if (err) {
-      Alert.alert("Validación", err);
+      showAlert("Validación", err);
       return;
     }
     setSaving(true);
@@ -253,7 +254,7 @@ export default function TeachersScreen() {
       setFormVisible(false);
       fetchProfesores();
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     } finally {
       setSaving(false);
     }
@@ -261,11 +262,11 @@ export default function TeachersScreen() {
 
   const updatePerfil = async () => {
     if (!perfil?.nombre?.trim() || !perfil?.apellidos?.trim()) {
-      Alert.alert("Validación", "Nombre y apellidos obligatorios");
+      showAlert("Validación", "Nombre y apellidos obligatorios");
       return;
     }
     if (perfil.password && perfil.password.length > 0 && perfil.password.length < 6) {
-      Alert.alert("Validación", "Nueva contraseña mínima de 6 caracteres");
+      showAlert("Validación", "Nueva contraseña mínima de 6 caracteres");
       return;
     }
     setSaving(true);
@@ -288,11 +289,11 @@ export default function TeachersScreen() {
         headers,
         body: fd,
       });
-      Alert.alert("Éxito", "Perfil actualizado");
+      showAlert("Éxito", "Perfil actualizado");
       setPerfil((prev) => ({ ...prev, password: "", fotoFile: null, fotoPreview: "" }));
       fetchProfesores();
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     } finally {
       setSaving(false);
     }

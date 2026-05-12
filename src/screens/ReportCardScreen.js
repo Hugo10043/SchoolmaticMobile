@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { API_ENDPOINTS } from "../config/api";
+import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
 import { colors } from "../styles/theme";
@@ -21,6 +21,7 @@ function getColor(nota) {
 
 export default function ReportCardScreen() {
   const { session } = useAuth();
+  const showAlert = useAppAlert();
   const [loading, setLoading] = useState(true);
   const [datos, setDatos] = useState(null);
   const [notas, setNotas] = useState([]);
@@ -44,7 +45,7 @@ export default function ReportCardScreen() {
         });
         setNotas(Object.values(materias));
       } catch (error) {
-        Alert.alert("Error", error.message);
+        showAlert("Error", error.message);
       } finally {
         setLoading(false);
       }

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import SelectField from "../components/SelectField";
 import { API_ENDPOINTS } from "../config/api";
+import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
 import { colors } from "../styles/theme";
@@ -22,6 +22,7 @@ function TextInput(props) {
 
 export default function AttendanceScreen() {
   const { session } = useAuth();
+  const showAlert = useAppAlert();
   const rol = session?.rol;
   const headers = useMemo(() => withAuth(session.token), [session.token]);
 
@@ -58,7 +59,7 @@ export default function AttendanceScreen() {
           setProfesores(data.profesores || []);
         }
       } catch (error) {
-        Alert.alert("Error", error.message);
+        showAlert("Error", error.message);
       } finally {
         setLoading(false);
       }
@@ -102,13 +103,13 @@ export default function AttendanceScreen() {
       });
       setAsistenciasPendientes(prev);
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     }
   };
 
   const guardarAsistenciaProfesor = async () => {
     const ids = Object.keys(asistenciasPendientes);
-    if (ids.length === 0) return Alert.alert("Validacion", "Marca al menos una asistencia");
+    if (ids.length === 0) return showAlert("Validacion", "Marca al menos una asistencia");
     try {
       for (const alumnoId of ids) {
         const numericId = Number(alumnoId);
@@ -125,18 +126,18 @@ export default function AttendanceScreen() {
           }),
         });
       }
-      Alert.alert("Exito", "Asistencias guardadas");
+      showAlert("Exito", "Asistencias guardadas");
       setAsistenciasPendientes({});
       cargarAlumnosProfesor();
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     }
   };
 
   const justificarFalta = async (id) => {
     const comentario = (comentarios[id] || "").trim();
     if (comentario.length < 10) {
-      return Alert.alert("Validacion", "La justificacion debe tener minimo 10 caracteres");
+      return showAlert("Validacion", "La justificacion debe tener minimo 10 caracteres");
     }
     try {
       await requestJson(API_ENDPOINTS.asistencia, {
@@ -144,17 +145,17 @@ export default function AttendanceScreen() {
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({ id, comentario }),
       });
-      Alert.alert("Exito", "Justificacion enviada");
+      showAlert("Exito", "Justificacion enviada");
       const data = await requestJson(API_ENDPOINTS.asistencia, { headers });
       setMisAsistencias(data.asistencias || []);
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     }
   };
 
   const asignarClaseAdmin = async () => {
     if (!filtros.id_profesor || !filtros.tipo || !filtros.curso || !filtros.clase) {
-      return Alert.alert("Validacion", "Completa todos los campos");
+      return showAlert("Validacion", "Completa todos los campos");
     }
 
     const debugPayload = {
@@ -175,7 +176,7 @@ export default function AttendanceScreen() {
         throw new Error(response.error || response.mensaje || "No se pudo asignar la clase");
       }
 
-      Alert.alert("Exito", "Clase asignada correctamente");
+      showAlert("Exito", "Clase asignada correctamente");
       setFiltros({ id_profesor: "", tipo: "", curso: "", clase: "" });
     } catch (error) {
       console.error("Error al asignar clase", {
@@ -198,7 +199,7 @@ export default function AttendanceScreen() {
             )}\n\nEso indica que la API probablemente espera otros nombres de campo o un formato distinto.`
           : error.message;
 
-      Alert.alert("Error", explanation);
+      showAlert("Error", explanation);
     }
   };
 

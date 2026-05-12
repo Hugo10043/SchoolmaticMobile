@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
 } from "react-native";
 import SelectField from "../components/SelectField";
 import { API_ENDPOINTS } from "../config/api";
+import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
 import { colors } from "../styles/theme";
@@ -143,6 +143,7 @@ function GroupedBarChart({ courses, materias, selectedBar, onBarPress }) {
 
 export default function SummaryScreen() {
   const { session } = useAuth();
+  const showAlert = useAppAlert();
   const rol = session?.rol;
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState([]);
@@ -157,7 +158,7 @@ export default function SummaryScreen() {
       const res = await requestJson(url, { headers: withAuth(session.token) });
       setData(Array.isArray(res) ? res : []);
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     } finally {
       setLoading(false);
     }

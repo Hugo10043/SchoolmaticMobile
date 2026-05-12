@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import SelectField from "../components/SelectField";
 import { API_ENDPOINTS } from "../config/api";
+import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
 import { colors } from "../styles/theme";
@@ -22,6 +22,7 @@ function TextInput(props) {
 
 export default function GradesScreen() {
   const { session } = useAuth();
+  const showAlert = useAppAlert();
   const [clases, setClases] = useState([]);
   const [alumnos, setAlumnos] = useState([]);
   const [materia, setMateria] = useState("");
@@ -48,7 +49,7 @@ export default function GradesScreen() {
         setMateria(materiaData.materia || "");
         setClases(clasesData.clases || []);
       } catch (error) {
-        Alert.alert("Error", error.message);
+        showAlert("Error", error.message);
       } finally {
         setLoading(false);
       }
@@ -89,7 +90,7 @@ export default function GradesScreen() {
       });
       setNotas(initNotas);
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     }
   };
 
@@ -105,10 +106,10 @@ export default function GradesScreen() {
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({ trimestre: filtros.trimestre, notas: payload }),
       });
-      Alert.alert("Exito", "Notas guardadas");
+      showAlert("Exito", "Notas guardadas");
       loadAlumnos();
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     } finally {
       setSaving(false);
     }

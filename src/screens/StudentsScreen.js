@@ -1,7 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Modal,
   ScrollView,
@@ -14,6 +13,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { API_ENDPOINTS } from "../config/api";
 import SelectField from "../components/SelectField";
+import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
 import { colors, gradients } from "../styles/theme";
@@ -197,6 +197,7 @@ function AdminFormModal({
 
 export default function StudentsScreen() {
   const { session } = useAuth();
+  const showAlert = useAppAlert();
   const headers = useMemo(() => withAuth(session.token), [session.token]);
   const isAdmin = session?.rol === "admin";
 
@@ -226,7 +227,7 @@ export default function StudentsScreen() {
         setPerfil({ ...list[0], password: "", fotoFile: null, fotoPreview: "" });
       }
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     } finally {
       setLoading(false);
     }
@@ -268,7 +269,7 @@ export default function StudentsScreen() {
       if (!file) return;
       setForm((prev) => ({ ...prev, fotoPreview: file.uri, fotoFile: file }));
     } catch (error) {
-      Alert.alert("Foto", error.message);
+      showAlert("Foto", error.message);
     }
   };
 
@@ -278,7 +279,7 @@ export default function StudentsScreen() {
       if (!file) return;
       setPerfil((prev) => ({ ...prev, fotoPreview: file.uri, fotoFile: file }));
     } catch (error) {
-      Alert.alert("Foto", error.message);
+      showAlert("Foto", error.message);
     }
   };
 
@@ -297,7 +298,7 @@ export default function StudentsScreen() {
 
   const submitAdminForm = async () => {
     const err = validateAdminForm();
-    if (err) return Alert.alert("Validación", err);
+    if (err) return showAlert("Validación", err);
     setSaving(true);
     try {
       const fd = new FormData();
@@ -323,7 +324,7 @@ export default function StudentsScreen() {
       setFormVisible(false);
       fetchAlumnos();
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     } finally {
       setSaving(false);
     }
@@ -331,11 +332,11 @@ export default function StudentsScreen() {
 
   const updatePerfilAlumno = async () => {
     if (!perfil?.nombre?.trim() || !perfil?.apellidos?.trim()) {
-      return Alert.alert("Validación", "Nombre y apellidos son obligatorios");
+      return showAlert("Validación", "Nombre y apellidos son obligatorios");
     }
-    if (!validatePhone(perfil.telefono)) return Alert.alert("Validación", "Teléfono inválido");
+    if (!validatePhone(perfil.telefono)) return showAlert("Validación", "Teléfono inválido");
     if (perfil.password && perfil.password.length > 0 && perfil.password.length < 6) {
-      return Alert.alert("Validación", "Nueva contraseña mínima de 6 caracteres");
+      return showAlert("Validación", "Nueva contraseña mínima de 6 caracteres");
     }
 
     setSaving(true);
@@ -354,11 +355,11 @@ export default function StudentsScreen() {
       }
 
       await requestJson(API_ENDPOINTS.alumnos, { method: "POST", headers, body: fd });
-      Alert.alert("Éxito", "Perfil actualizado");
+      showAlert("Éxito", "Perfil actualizado");
       setPerfil((prev) => ({ ...prev, password: "", fotoFile: null, fotoPreview: "" }));
       fetchAlumnos();
     } catch (error) {
-      Alert.alert("Error", error.message);
+      showAlert("Error", error.message);
     } finally {
       setSaving(false);
     }
