@@ -4,7 +4,6 @@ import {
   Alert,
   Image,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,9 +11,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { Picker } from "@react-native-picker/picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { API_ENDPOINTS } from "../config/api";
+import SelectField from "../components/SelectField";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
 import { colors, gradients } from "../styles/theme";
@@ -43,28 +42,6 @@ const initialStudent = {
   fotoPreview: "",
   fotoFile: null,
 };
-
-function PickerField({ label, value, onChange, options, placeholder = "Selecciona una opción" }) {
-  return (
-    <View style={{ marginBottom: 8 }}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.pickerWrap}>
-        <Picker
-          selectedValue={value}
-          onValueChange={onChange}
-          dropdownIconColor={colors.primaryDark}
-          style={styles.picker}
-          itemStyle={styles.pickerItem}
-        >
-          <Picker.Item label={placeholder} value="" />
-          {options.map((o) => (
-            <Picker.Item key={o.value} label={o.label} value={o.value} />
-          ))}
-        </Picker>
-      </View>
-    </View>
-  );
-}
 
 function AvatarPreview({ uri, size = "small" }) {
   const avatarStyle = size === "big" ? styles.avatarBig : styles.avatar;
@@ -158,7 +135,7 @@ function AdminFormModal({
             onChangeText={(dni) => setForm((p) => ({ ...p, dni }))}
           />
 
-          <PickerField
+          <SelectField
             label="Tipo de estudio"
             value={form.tipo}
             onChange={(tipo) => setForm((p) => ({ ...p, tipo, curso: "", clase: "" }))}
@@ -166,7 +143,7 @@ function AdminFormModal({
             placeholder="Tipo de estudio"
           />
 
-          <PickerField
+          <SelectField
             label="Curso"
             value={form.curso}
             onChange={(curso) => setForm((p) => ({ ...p, curso, clase: "" }))}
@@ -174,7 +151,7 @@ function AdminFormModal({
             placeholder="Curso"
           />
 
-          <PickerField
+          <SelectField
             label="Clase"
             value={form.clase}
             onChange={(clase) => setForm((p) => ({ ...p, clase }))}
@@ -418,21 +395,21 @@ export default function StudentsScreen() {
             value={filtros.apellidos}
             onChangeText={(apellidos) => setFiltros((p) => ({ ...p, apellidos }))}
           />
-          <PickerField
+          <SelectField
             label="Tipo de estudio"
             value={filtros.tipo}
             onChange={(tipo) => setFiltros((p) => ({ ...p, tipo, curso: "", clase: "" }))}
             options={tiposEstudio.map((t) => ({ label: t, value: t }))}
             placeholder="Tipo de estudio"
           />
-          <PickerField
+          <SelectField
             label="Curso"
             value={filtros.curso}
             onChange={(curso) => setFiltros((p) => ({ ...p, curso, clase: "" }))}
             options={cursosFiltro.map((c) => ({ label: c, value: c }))}
             placeholder="Curso"
           />
-          <PickerField
+          <SelectField
             label="Clase"
             value={filtros.clase}
             onChange={(clase) => setFiltros((p) => ({ ...p, clase }))}
@@ -594,23 +571,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#F3F4F6",
     borderColor: "#D1D5DB",
     color: "#6B7280",
-  },
-  pickerWrap: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    overflow: "hidden",
-    backgroundColor: "#fff",
-    minHeight: 50,
-    justifyContent: "center",
-  },
-  picker: {
-    height: Platform.OS === "android" ? 50 : 200,
-    marginTop: 0,
-  },
-  pickerItem: {
-    fontSize: 15,
-    color: colors.text,
   },
   label: { fontWeight: "700", color: colors.text, marginBottom: 4 },
   name: { fontSize: 16, fontWeight: "700", color: colors.text },

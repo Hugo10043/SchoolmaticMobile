@@ -1,15 +1,14 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { Picker } from "@react-native-picker/picker";
+import SelectField from "../components/SelectField";
 import { API_ENDPOINTS } from "../config/api";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
@@ -87,10 +86,7 @@ function GroupedBarChart({ courses, materias, selectedBar, onBarPress }) {
                         selectedBar.materia === m;
 
                       return (
-                        <View
-                          key={`${key}-${m}`}
-                          style={[styles.barCol, isSelected && styles.barColActive]}
-                        >
+                        <View key={`${key}-${m}`} style={[styles.barCol, isSelected && styles.barColActive]}>
                           <Pressable
                             onPress={() =>
                               onBarPress({
@@ -169,7 +165,7 @@ export default function SummaryScreen() {
 
   useEffect(() => {
     loadResumen();
-  }, [trimestre]);
+  }, [session.token, trimestre]);
 
   useEffect(() => {
     setSelectedBar(null);
@@ -200,38 +196,23 @@ export default function SummaryScreen() {
 
   return (
     <ScrollView style={styles.page}>
-      <Text style={styles.title}>{rol === "profesor" ? "Resumen de mi materia" : "Gráfico de Medias"}</Text>
+      <Text style={styles.title}>{rol === "profesor" ? "Resumen de mi materia" : "Grafico de Medias"}</Text>
 
-      <Text style={styles.label}>Trimestre</Text>
-      <View style={styles.pickerWrap}>
-        <Picker
-          selectedValue={trimestre}
-          onValueChange={setTrimestre}
-          dropdownIconColor={colors.primaryDark}
-          style={styles.picker}
-          itemStyle={styles.pickerItem}
-        >
-          {trimestres.map((t) => (
-            <Picker.Item key={t.value} label={t.label} value={t.value} />
-          ))}
-        </Picker>
-      </View>
+      <SelectField
+        label="Trimestre"
+        value={trimestre}
+        onChange={setTrimestre}
+        options={trimestres}
+        placeholder="Selecciona un trimestre"
+      />
 
-      <Text style={styles.label}>Curso</Text>
-      <View style={styles.pickerWrap}>
-        <Picker
-          selectedValue={filtroCurso}
-          onValueChange={setFiltroCurso}
-          dropdownIconColor={colors.primaryDark}
-          style={styles.picker}
-          itemStyle={styles.pickerItem}
-        >
-          <Picker.Item label="Todos los cursos" value="" />
-          {cursosDisponibles.map((curso) => (
-            <Picker.Item key={curso} label={curso} value={curso} />
-          ))}
-        </Picker>
-      </View>
+      <SelectField
+        label="Curso"
+        value={filtroCurso}
+        onChange={setFiltroCurso}
+        options={cursosDisponibles.map((curso) => ({ label: curso, value: curso }))}
+        placeholder="Todos los cursos"
+      />
 
       {filtered.length === 0 ? (
         <Text style={styles.empty}>No hay datos disponibles.</Text>
@@ -289,24 +270,6 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background, padding: 14 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   title: { color: colors.text, fontSize: 26, fontWeight: "800", marginBottom: 10 },
-  label: { fontWeight: "700", color: colors.text, marginBottom: 4 },
-  pickerWrap: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    overflow: "hidden",
-    backgroundColor: "#fff",
-    minHeight: 50,
-    justifyContent: "center",
-    marginBottom: 8,
-  },
-  picker: {
-    height: Platform.OS === "android" ? 50 : 200,
-  },
-  pickerItem: {
-    fontSize: 15,
-    color: colors.text,
-  },
   empty: { color: colors.muted, textAlign: "center", marginTop: 14 },
   card: { backgroundColor: "#fff", borderRadius: 12, padding: 12, marginBottom: 12 },
   chartTitle: {

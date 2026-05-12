@@ -8,9 +8,8 @@ import {
   TextInput as RNTextInput,
   TouchableOpacity,
   View,
-  Platform,
 } from "react-native";
-import { Picker } from "@react-native-picker/picker";
+import SelectField from "../components/SelectField";
 import { API_ENDPOINTS } from "../config/api";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
@@ -19,28 +18,6 @@ import { clasesDisponibles, cursosPorTipo, tiposEstudio } from "../utils/options
 
 function TextInput(props) {
   return <RNTextInput placeholderTextColor={colors.muted} {...props} />;
-}
-
-function PickerField({ label, value, onChange, options, placeholder = "Selecciona una opción" }) {
-  return (
-    <View style={{ marginBottom: 8 }}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.pickerWrap}>
-        <Picker
-          selectedValue={value}
-          onValueChange={onChange}
-          dropdownIconColor={colors.primaryDark}
-          style={styles.picker}
-          itemStyle={styles.pickerItem}
-        >
-          <Picker.Item label={placeholder} value="" />
-          {options.map((o) => (
-            <Picker.Item key={o.value} label={o.label} value={o.value} />
-          ))}
-        </Picker>
-      </View>
-    </View>
-  );
 }
 
 export default function AttendanceScreen() {
@@ -87,12 +64,14 @@ export default function AttendanceScreen() {
       }
     };
     run();
-  }, [rol]);
+  }, [headers, rol]);
 
   const cursosProfesor = useMemo(() => {
     const tipo = filtros.tipo;
     if (!tipo) return [];
-    const cursosApi = [...new Set(clases.filter((c) => c.tipo_curso === tipo).map((c) => c.curso))];
+    const cursosApi = [...new Set(clases.filter((c) => c.tipo_curso === tipo).map((c) => c.curso))].sort((a, b) =>
+      String(a).localeCompare(String(b), "es")
+    );
     return cursosApi.length ? cursosApi : cursosPorTipo[tipo] || [];
   }, [clases, filtros.tipo]);
 
@@ -100,7 +79,8 @@ export default function AttendanceScreen() {
     if (!filtros.tipo || !filtros.curso) return [];
     const fromApi = clases
       .filter((c) => c.tipo_curso === filtros.tipo && c.curso === filtros.curso)
-      .map((c) => c.clase);
+      .map((c) => c.clase)
+      .sort((a, b) => String(a).localeCompare(String(b), "es"));
     return fromApi.length ? [...new Set(fromApi)] : clasesDisponibles;
   }, [clases, filtros.tipo, filtros.curso]);
 
@@ -128,7 +108,7 @@ export default function AttendanceScreen() {
 
   const guardarAsistenciaProfesor = async () => {
     const ids = Object.keys(asistenciasPendientes);
-    if (ids.length === 0) return Alert.alert("Validación", "Marca al menos una asistencia");
+    if (ids.length === 0) return Alert.alert("Validacion", "Marca al menos una asistencia");
     try {
       for (const alumnoId of ids) {
         const numericId = Number(alumnoId);
@@ -145,7 +125,7 @@ export default function AttendanceScreen() {
           }),
         });
       }
-      Alert.alert("Éxito", "Asistencias guardadas");
+      Alert.alert("Exito", "Asistencias guardadas");
       setAsistenciasPendientes({});
       cargarAlumnosProfesor();
     } catch (error) {
@@ -156,7 +136,7 @@ export default function AttendanceScreen() {
   const justificarFalta = async (id) => {
     const comentario = (comentarios[id] || "").trim();
     if (comentario.length < 10) {
-      return Alert.alert("Validación", "La justificación debe tener mínimo 10 caracteres");
+      return Alert.alert("Validacion", "La justificacion debe tener minimo 10 caracteres");
     }
     try {
       await requestJson(API_ENDPOINTS.asistencia, {
@@ -164,7 +144,7 @@ export default function AttendanceScreen() {
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({ id, comentario }),
       });
-      Alert.alert("Éxito", "Justificación enviada");
+      Alert.alert("Exito", "Justificacion enviada");
       const data = await requestJson(API_ENDPOINTS.asistencia, { headers });
       setMisAsistencias(data.asistencias || []);
     } catch (error) {
@@ -174,23 +154,55 @@ export default function AttendanceScreen() {
 
   const asignarClaseAdmin = async () => {
     if (!filtros.id_profesor || !filtros.tipo || !filtros.curso || !filtros.clase) {
-      return Alert.alert("Validación", "Completa todos los campos");
+      return Alert.alert("Validacion", "Completa todos los campos");
     }
+
+    const debugPayload = {
+      id_profesor: String(filtros.id_profesor),
+      profesor_id: String(filtros.id_profesor),
+      tipo: filtros.tipo,
+      tipo_curso: filtros.tipo,
+      curso: filtros.curso,
+      clase: filtros.clase,
+    };
+
     try {
-      await requestJson(API_ENDPOINTS.asistencia, {
+      const payload = new URLSearchParams(debugPayload);
+
+      const response = await requestJson(API_ENDPOINTS.asistencia, {
         method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id_profesor: filtros.id_profesor,
-          tipo_curso: filtros.tipo,
-          curso: filtros.curso,
-          clase: filtros.clase,
-        }),
+        headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded" },
+        body: payload.toString(),
       });
-      Alert.alert("Éxito", "Clase asignada correctamente");
+
+      if (response?.error || response?.ok === false || response?.success === false) {
+        throw new Error(response.error || response.mensaje || "No se pudo asignar la clase");
+      }
+
+      Alert.alert("Exito", "Clase asignada correctamente");
       setFiltros({ id_profesor: "", tipo: "", curso: "", clase: "" });
     } catch (error) {
-      Alert.alert("Error", error.message);
+      console.error("Error al asignar clase", {
+        endpoint: API_ENDPOINTS.asistencia,
+        payload: debugPayload,
+        error: error?.message,
+      });
+
+      const detailLines = [
+        `Profesor ID: ${debugPayload.id_profesor || "(vacio)"}`,
+        `Tipo: ${debugPayload.tipo || "(vacio)"}`,
+        `Curso: ${debugPayload.curso || "(vacio)"}`,
+        `Clase: ${debugPayload.clase || "(vacio)"}`,
+      ];
+
+      const explanation =
+        error?.message === "Datos incompletos"
+          ? `El backend ha respondido "Datos incompletos" aunque la app envio estos valores:\n\n${detailLines.join(
+              "\n"
+            )}\n\nEso indica que la API probablemente espera otros nombres de campo o un formato distinto.`
+          : error.message;
+
+      Alert.alert("Error", explanation);
     }
   };
 
@@ -215,21 +227,21 @@ export default function AttendanceScreen() {
             placeholder="2026-04-19"
           />
 
-          <PickerField
+          <SelectField
             label="Tipo de estudio"
             value={filtros.tipo}
             onChange={(tipo) => setFiltros((p) => ({ ...p, tipo, curso: "", clase: "" }))}
             options={tiposEstudio.map((t) => ({ label: t, value: t }))}
             placeholder="Tipo de estudio"
           />
-          <PickerField
+          <SelectField
             label="Curso"
             value={filtros.curso}
             onChange={(curso) => setFiltros((p) => ({ ...p, curso, clase: "" }))}
             options={cursosProfesor.map((c) => ({ label: c, value: c }))}
             placeholder="Curso"
           />
-          <PickerField
+          <SelectField
             label="Clase"
             value={filtros.clase}
             onChange={(clase) => setFiltros((p) => ({ ...p, clase }))}
@@ -288,18 +300,18 @@ export default function AttendanceScreen() {
               {new Date(asistencia.fecha).toLocaleDateString("es-ES")} - {asistencia.estado}
             </Text>
             {asistencia.comentario ? (
-              <Text style={styles.meta}>Justificación: {asistencia.comentario}</Text>
+              <Text style={styles.meta}>Justificacion: {asistencia.comentario}</Text>
             ) : (
               <>
                 <TextInput
                   style={[styles.input, { marginTop: 8 }]}
-                  placeholder="Escribe tu justificación"
+                  placeholder="Escribe tu justificacion"
                   multiline
                   value={comentarios[asistencia.id] || ""}
                   onChangeText={(txt) => setComentarios((p) => ({ ...p, [asistencia.id]: txt }))}
                 />
                 <TouchableOpacity style={styles.button} onPress={() => justificarFalta(asistencia.id)}>
-                  <Text style={styles.buttonText}>Enviar justificación</Text>
+                  <Text style={styles.buttonText}>Enviar justificacion</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -313,28 +325,30 @@ export default function AttendanceScreen() {
     <ScrollView style={styles.page}>
       <Text style={styles.title}>Asignar Clase a Profesor</Text>
       <View style={styles.box}>
-        <PickerField
+        <SelectField
           label="Profesor"
           value={filtros.id_profesor}
           onChange={(id_profesor) => setFiltros((p) => ({ ...p, id_profesor }))}
-          options={profesores.map((p) => ({ label: `${p.nombre} ${p.apellidos}`, value: String(p.id) }))}
+          options={profesores
+            .map((p) => ({ label: `${p.nombre} ${p.apellidos}`, value: String(p.id) }))
+            .sort((a, b) => a.label.localeCompare(b.label, "es"))}
           placeholder="Selecciona un profesor"
         />
-        <PickerField
+        <SelectField
           label="Tipo de estudio"
           value={filtros.tipo}
           onChange={(tipo) => setFiltros((p) => ({ ...p, tipo, curso: "", clase: "" }))}
           options={tiposEstudio.map((t) => ({ label: t, value: t }))}
           placeholder="Tipo de estudio"
         />
-        <PickerField
+        <SelectField
           label="Curso"
           value={filtros.curso}
           onChange={(curso) => setFiltros((p) => ({ ...p, curso, clase: "" }))}
           options={(cursosPorTipo[filtros.tipo] || []).map((c) => ({ label: c, value: c }))}
           placeholder="Curso"
         />
-        <PickerField
+        <SelectField
           label="Clase"
           value={filtros.clase}
           onChange={(clase) => setFiltros((p) => ({ ...p, clase }))}
@@ -342,7 +356,7 @@ export default function AttendanceScreen() {
           placeholder="Clase"
         />
         <TouchableOpacity style={styles.button} onPress={asignarClaseAdmin}>
-          <Text style={styles.buttonText}>Confirmar asignación</Text>
+          <Text style={styles.buttonText}>Confirmar asignacion</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
@@ -370,23 +384,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 9,
     backgroundColor: "#fff",
-  },
-  pickerWrap: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 10,
-    overflow: "hidden",
-    backgroundColor: "#fff",
-    minHeight: 50,
-    justifyContent: "center",
-  },
-  picker: {
-    height: Platform.OS === "android" ? 50 : 200,
-    marginTop: Platform.OS === "android" ? 0 : 0,
-  },
-  pickerItem: {
-    fontSize: 15,
-    color: colors.text,
   },
   label: { fontWeight: "600", color: colors.text, marginBottom: 5, marginTop: 2 },
   name: { fontSize: 16, fontWeight: "700", color: colors.text },
