@@ -177,6 +177,8 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     backgroundColor: "#fff",
     marginHorizontal: 20,
+    color: colors.text,
+    fontSize: 16,
   },
   passwordWrapper: {
     flexDirection: "row",
@@ -191,7 +193,11 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingLeft: 12,
     paddingRight: 4,
-    paddingVertical: 11,
+    paddingVertical: Platform.OS === "android" ? 0 : 11,
+    minHeight: 46,
+    color: colors.text,
+    fontSize: 16,
+    textAlignVertical: "center",
   },
   eyeButton: {
     paddingHorizontal: 10,
