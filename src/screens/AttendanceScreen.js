@@ -159,20 +159,16 @@ export default function AttendanceScreen() {
 
     const debugPayload = {
       id_profesor: String(filtros.id_profesor),
-      profesor_id: String(filtros.id_profesor),
-      tipo: filtros.tipo,
       tipo_curso: filtros.tipo,
       curso: filtros.curso,
       clase: filtros.clase,
     };
 
     try {
-      const payload = new URLSearchParams(debugPayload);
-
       const response = await requestJson(API_ENDPOINTS.asistencia, {
         method: "POST",
-        headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded" },
-        body: payload.toString(),
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify(debugPayload),
       });
 
       if (response?.error || response?.ok === false || response?.success === false) {
@@ -190,7 +186,7 @@ export default function AttendanceScreen() {
 
       const detailLines = [
         `Profesor ID: ${debugPayload.id_profesor || "(vacio)"}`,
-        `Tipo: ${debugPayload.tipo || "(vacio)"}`,
+        `Tipo: ${debugPayload.tipo_curso || "(vacio)"}`,
         `Curso: ${debugPayload.curso || "(vacio)"}`,
         `Clase: ${debugPayload.clase || "(vacio)"}`,
       ];
