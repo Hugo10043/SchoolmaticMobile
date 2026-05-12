@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { API_ENDPOINTS } from "../config/api";
+import ScreenScrollView from "../components/ScreenScrollView";
 import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
@@ -309,7 +310,7 @@ export default function TeachersScreen() {
 
   if (isAdmin) {
     return (
-      <ScrollView style={styles.page}>
+      <ScreenScrollView style={styles.page}>
         <LinearGradient colors={gradients.brand} style={styles.hero}>
           <Text style={styles.heroTitle}>Gestión de Profesores</Text>
           <Text style={styles.heroSubtitle}>Alta y edición de profesorado</Text>
@@ -361,14 +362,14 @@ export default function TeachersScreen() {
           saving={saving}
           onPickPhoto={handlePickAdminPhoto}
         />
-      </ScrollView>
+      </ScreenScrollView>
     );
   }
 
   const profilePhotoUri = perfil?.fotoPreview || (perfil?.foto ? `${UPLOADS_BASE}/${perfil.foto}` : "");
 
   return (
-    <ScrollView style={styles.page}>
+    <ScreenScrollView style={styles.page}>
       <LinearGradient colors={gradients.brand} style={styles.hero}>
         <Text style={styles.heroTitle}>Mi Perfil Docente</Text>
         <Text style={styles.heroSubtitle}>Actualiza tus datos</Text>
@@ -418,7 +419,7 @@ export default function TeachersScreen() {
           </TouchableOpacity>
         </View>
       )}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

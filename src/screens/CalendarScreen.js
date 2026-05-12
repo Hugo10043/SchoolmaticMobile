@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
+import ScreenScrollView from "../components/ScreenScrollView";
 import { colors, gradients } from "../styles/theme";
 
 const WEEK_DAYS = ["L", "M", "X", "J", "V", "S", "D"];
@@ -172,7 +173,7 @@ export default function CalendarScreen() {
   }
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
+    <ScreenScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
       <View style={styles.card}>
         <LinearGradient colors={gradients.brand} style={styles.header}>
           <View style={styles.headerTitleWrap}>
@@ -324,7 +325,7 @@ export default function CalendarScreen() {
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

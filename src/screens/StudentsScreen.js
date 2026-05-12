@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { API_ENDPOINTS } from "../config/api";
+import ScreenScrollView from "../components/ScreenScrollView";
 import SelectField from "../components/SelectField";
 import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
@@ -376,7 +377,7 @@ export default function StudentsScreen() {
   if (isAdmin) {
     const cursosFiltro = filtros.tipo ? cursosPorTipo[filtros.tipo] || [] : [];
     return (
-      <ScrollView style={styles.page}>
+      <ScreenScrollView style={styles.page}>
         <LinearGradient colors={gradients.brand} style={styles.hero}>
           <Text style={styles.heroTitle}>Gestión de Alumnos</Text>
           <Text style={styles.heroSubtitle}>Alta, consulta y edición de datos</Text>
@@ -444,14 +445,14 @@ export default function StudentsScreen() {
           isEdit={editing}
           onPickPhoto={handlePickAdminPhoto}
         />
-      </ScrollView>
+      </ScreenScrollView>
     );
   }
 
   const profilePhotoUri = perfil?.fotoPreview || (perfil?.foto ? `${UPLOADS_BASE}/${perfil.foto}` : "");
 
   return (
-    <ScrollView style={styles.page}>
+    <ScreenScrollView style={styles.page}>
       <LinearGradient colors={gradients.brand} style={styles.hero}>
         <Text style={styles.heroTitle}>Mi Perfil</Text>
         <Text style={styles.heroSubtitle}>Actualiza tus datos personales</Text>
@@ -520,7 +521,7 @@ export default function StudentsScreen() {
           </TouchableOpacity>
         </View>
       )}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

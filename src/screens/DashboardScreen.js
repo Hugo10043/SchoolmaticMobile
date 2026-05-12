@@ -1,6 +1,7 @@
 ﻿import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import ScreenScrollView from "../components/ScreenScrollView";
 import { colors, gradients } from "../styles/theme";
 
 const secretariaImg = require("../../assets/home/secretaria.jpg");
@@ -51,7 +52,7 @@ function TestimonialCard({ image, name, role, text }) {
 
 export default function DashboardScreen() {
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
+    <ScreenScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
       <LinearGradient colors={gradients.brand} style={styles.hero}>
         <Text style={styles.heroTitle}>Transformando la educación con tecnología avanzada</Text>
         <Text style={styles.heroSubtitle}>
@@ -182,7 +183,7 @@ export default function DashboardScreen() {
           <Text style={styles.ctaGhostText}>Contactar ventas</Text>
         </TouchableOpacity>
       </LinearGradient>
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

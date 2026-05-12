@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import SelectField from "../components/SelectField";
+import ScreenScrollView from "../components/ScreenScrollView";
 import { API_ENDPOINTS } from "../config/api";
 import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
@@ -196,7 +197,7 @@ export default function SummaryScreen() {
   }
 
   return (
-    <ScrollView style={styles.page}>
+    <ScreenScrollView style={styles.page}>
       <Text style={styles.title}>{rol === "profesor" ? "Resumen de mi materia" : "Grafico de Medias"}</Text>
 
       <SelectField
@@ -263,7 +264,7 @@ export default function SummaryScreen() {
           )}
         </View>
       ))}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

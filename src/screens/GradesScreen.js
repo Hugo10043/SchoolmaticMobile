@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput as RNTextInput,
@@ -9,6 +8,7 @@ import {
   View,
 } from "react-native";
 import SelectField from "../components/SelectField";
+import ScreenScrollView from "../components/ScreenScrollView";
 import { API_ENDPOINTS } from "../config/api";
 import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
@@ -153,7 +153,7 @@ export default function GradesScreen() {
   }
 
   return (
-    <ScrollView style={styles.page}>
+    <ScreenScrollView style={styles.page}>
       <Text style={styles.title}>Registro de Calificaciones</Text>
       <Text style={styles.badge}>Materia: {materia || "No disponible"}</Text>
 
@@ -222,7 +222,7 @@ export default function GradesScreen() {
           <Text style={styles.buttonText}>{saving ? "Guardando..." : "Guardar notas"}</Text>
         </TouchableOpacity>
       )}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

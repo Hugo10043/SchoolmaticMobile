@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput as RNTextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import DateField from "../components/DateField";
+import ScreenScrollView from "../components/ScreenScrollView";
 import SelectField from "../components/SelectField";
 import { API_ENDPOINTS } from "../config/api";
 import { useAppAlert } from "../context/AlertContext";
@@ -249,15 +250,14 @@ export default function AttendanceScreen() {
 
   if (rol === "profesor") {
     return (
-      <ScrollView style={styles.page}>
+      <ScreenScrollView style={styles.page}>
         <Text style={styles.title}>Registro de Asistencia</Text>
         <View style={styles.box}>
-          <Text style={styles.label}>Fecha (YYYY-MM-DD)</Text>
-          <TextInput
-            style={styles.input}
+          <DateField
+            label="Fecha"
             value={fechaSeleccionada}
-            onChangeText={setFechaSeleccionada}
-            placeholder="2026-04-19"
+            onChange={setFechaSeleccionada}
+            placeholder="Selecciona una fecha"
           />
 
           <SelectField
@@ -323,14 +323,14 @@ export default function AttendanceScreen() {
             <Text style={styles.buttonText}>Guardar asistencias</Text>
           </TouchableOpacity>
         )}
-      </ScrollView>
+      </ScreenScrollView>
     );
   }
 
   if (rol === "alumno") {
     const faltas = misAsistencias.filter((a) => a.estado !== "Presente");
     return (
-      <ScrollView style={styles.page}>
+      <ScreenScrollView style={styles.page}>
         <Text style={styles.title}>Mis Faltas de Asistencia</Text>
         {faltas.length === 0 ? <Text style={styles.empty}>No tienes faltas.</Text> : null}
         {faltas.map((asistencia) => (
@@ -356,12 +356,12 @@ export default function AttendanceScreen() {
             )}
           </View>
         ))}
-      </ScrollView>
+      </ScreenScrollView>
     );
   }
 
   return (
-    <ScrollView style={styles.page}>
+    <ScreenScrollView style={styles.page}>
       <Text style={styles.title}>Asignar Clase a Profesor</Text>
       <View style={styles.box}>
         <SelectField
@@ -398,7 +398,7 @@ export default function AttendanceScreen() {
           <Text style={styles.buttonText}>Confirmar asignacion</Text>
         </TouchableOpacity>
       </View>
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

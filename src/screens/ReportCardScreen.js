@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { API_ENDPOINTS } from "../config/api";
+import ScreenScrollView from "../components/ScreenScrollView";
 import { useAppAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { requestJson, withAuth } from "../services/apiClient";
@@ -79,7 +79,7 @@ export default function ReportCardScreen() {
   }
 
   return (
-    <ScrollView style={styles.page}>
+    <ScreenScrollView style={styles.page}>
       <Text style={styles.title}>Boletin de Calificaciones</Text>
       {datos?.alumno ? (
         <Text style={styles.meta}>
@@ -113,7 +113,7 @@ export default function ReportCardScreen() {
           </View>
         );
       })}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 
